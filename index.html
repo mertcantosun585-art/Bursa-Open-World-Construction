@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bursa Open World Construction</title>
+<style>
+body{margin:0;overflow:hidden;font-family:Arial;background:#87ceeb}
+#info{position:absolute;top:10px;left:10px;background:#123d29;color:white;padding:12px;border-radius:12px;z-index:2}
+#controls{position:absolute;bottom:20px;left:15px;display:grid;grid-template-columns:60px 60px 60px;gap:5px;z-index:3}
+button{padding:17px;border:0;border-radius:12px;background:#174d35;color:white;font-size:20px}
+#up{grid-column:2}#left{grid-column:1}#down{grid-column:2}#right{grid-column:3}
+#build{position:absolute;right:15px;bottom:35px;z-index:3;background:#087d36}
+</style>
+</head>
+<body>
+<div id="info">
+<b>🐊 BURSA OPEN WORLD</b><br>
+İnşaat Şirketi<br>
+<span id="status">Bursa'ya hoş geldin!</span>
+</div>
+<div id="controls">
+<button id="up">▲</button>
+<button id="left">◀</button>
+<button id="down">▼</button>
+<button id="right">▶</button>
+</div>
+<button id="build">İNŞAAT</button>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x557744,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(20,40,20);
+scene.add(sun);
+
+function box(x,y,z,w,h,d,color){
+const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));
+m.position.set(x,y+h/2,z);
+scene.add(m);
+return m;
+}
+
+// Bursa zemini ve yollar
+box(0,-1,0,200,1,200,0x57934b);
+box(0,0,0,12,.1,200,0x444444);
+box(0,.01,0,200,.1,12,0x444444);
+
+// Şehir binaları
+for(let i=0;i<30;i++){
+let x=Math.random()*130-65;
+let z=Math.random()*130-65;
+if(Math.abs(x)<12||Math.abs(z)<12)continue;
+box(x,0,z,8,6+Math.random()*18,8,0xb8b8b8);
+}
+
+// Ağaçlar
+for(let i=0;i<25;i++){
+let x=Math.random()*130-65,z=Math.random()*130-65;
+box(x,0,z,.5,3,.5,0x70452b);
+const t=new THREE.Mesh(new THREE.SphereGeometry(2),new THREE.MeshStandardMaterial({color:0x19752b}));
+t.position.set(x,4,z);scene.add(t);
+}
+
+// Futbol stadyumu şantiyesi
+box(-32,0,-35,34,3,27,0x888888);
+box(-32,3,-35,25,.3,17,0x238c42);
+for(let i=0;i<4;i++)box(-32,3+i*1.3,-48+i*2,30,1.2,2,0xaaaaaa);
+
+// Basketbol salonu şantiyesi
+box(40,0,35,28,7,22,0x999999);
+box(40,7,35,22,.3,15,0x315f91);
+box(40,7.3,35,18,.1,11,0xc38b4a);
+
+// Oyuncu
+const player=new THREE.Group();
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.5,1,4,8),new THREE.MeshStandardMaterial({color:0x168b45}));
+body.position.y=1;player.add(body);
+player.position.set(0,0,12);scene.add(player);
+
+// Dokunmatik kontroller
+const keys={};
+['up','down','left','right'].forEach(id=>{
+const b=document.getElementById(id);
+b.addEventListener('pointerdown',e=>{e.preventDefault();keys[id]=true});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[id]=false));
+});
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+let nearby='';
+document.getElementById('build').onclick=()=>{
+document.getElementById('status').textContent=nearby?nearby+' şantiyesi seçildi!':'Şantiyeye yaklaşmalısın.';
+};
+
+function animate(){
+requestAnimationFrame(animate);
+let x=(keys.right||keys.d?1:0)-(keys.left||keys.a?1:0);
+let z=(keys.down||keys.s?1:0)-(keys.up||keys.w?1:0);
+if(x||z){
+const move=new THREE.Vector3(x,0,z).normalize();
+player.position.add(move.multiplyScalar(.15));
+player.rotation.y=Math.atan2(x,z);
+}
+camera.position.lerp(new THREE.Vector3(player.position.x,5,player.position.z+9),.08);
+camera.lookAt(player.position.x,1,player.position.z);
+let a=player.position.distanceTo(new THREE.Vector3(-32,0,-35));
+let b=player.position.distanceTo(new THREE.Vector3(40,0,35));
+nearby=a<15?'Futbol stadyumu':b<15?'Basketbol salonu':'';
+renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
